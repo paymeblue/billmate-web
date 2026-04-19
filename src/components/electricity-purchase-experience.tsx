@@ -5,7 +5,10 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { FormEvent, useEffect, useMemo, useState } from 'react';
+import Cards from 'react-credit-cards';
 import { toast } from 'sonner';
+
+import 'react-credit-cards/es/styles-compiled.css';
 import { api } from '@/lib/api';
 import {
   APP_NAME,
@@ -520,107 +523,6 @@ function PaymentDetailsCard({
   );
 }
 
-function formatMeterNumberGrouped(value: string) {
-  const digits = value.replace(/\D/g, '');
-  if (!digits) {
-    return value.trim();
-  }
-  return digits.match(/.{1,4}/g)?.join(' ') ?? digits;
-}
-
-function MeterWalletCard({
-  customerName,
-  meterNumber,
-  providerName,
-  meterType,
-  minimumAmount,
-  serviceCharge,
-  customerInfo,
-}: {
-  customerName: string;
-  meterNumber: string;
-  providerName: string;
-  meterType: string;
-  minimumAmount: number;
-  serviceCharge: number;
-  customerInfo: string;
-}) {
-  return (
-    <div className="relative flex w-full min-h-[240px] flex-col overflow-hidden rounded-[clamp(18px,3vw,28px)] border border-white/12 bg-linear-to-br from-[#0b1020] via-[#141c33] to-[#070a14] p-[clamp(1rem,3.5vw,2rem)] text-white shadow-[0_28px_70px_rgba(8,12,28,0.45)] sm:min-h-[260px] sm:p-7 md:aspect-[100/63] md:min-h-0 md:p-8">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -right-16 top-1/2 h-48 w-48 -translate-y-1/2 rounded-full bg-[#4341CD]/20 blur-3xl"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -left-10 -top-10 h-40 w-40 rounded-full bg-[#5B7CFF]/15 blur-2xl"
-      />
-
-      <div className="relative flex flex-1 flex-col">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-            <svg
-              aria-hidden
-              className="h-8 w-[3.25rem] shrink-0 sm:h-9 sm:w-14"
-              viewBox="0 0 64 40"
-            >
-              <circle cx="26" cy="20" fill="#4341CD" r="18" />
-              <circle cx="38" cy="20" fill="#6366F1" opacity="0.88" r="18" />
-            </svg>
-            <span className="text-lg font-bold tracking-tight text-white sm:text-xl">
-              Blue
-            </span>
-          </div>
-        </div>
-
-        <div
-          aria-hidden
-          className="relative mt-4 h-9 w-11 shrink-0 rounded-[6px] bg-linear-to-br from-[#fff3c4] via-[#e4c15e] to-[#8a6a1e] shadow-[inset_0_2px_4px_rgba(255,255,255,0.45),0_6px_16px_rgba(0,0,0,0.35)] sm:mt-5 sm:h-10 sm:w-[3.35rem]"
-        >
-          <span className="absolute inset-x-1 top-1.5 h-px bg-black/10 sm:top-2" />
-          <span className="absolute inset-x-1 bottom-2 h-px bg-black/10 sm:bottom-2.5" />
-        </div>
-
-        <p className="relative mt-5 font-mono text-[clamp(0.95rem,2.8vw,1.35rem)] font-medium leading-snug tracking-[0.12em] text-white/95 sm:mt-6 sm:tracking-[0.16em]">
-          {formatMeterNumberGrouped(meterNumber)}
-        </p>
-
-        <div className="relative mt-4 min-w-0 flex-1 space-y-3 sm:mt-5">
-          <div>
-            <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-white/45 sm:text-[11px]">
-              Cardholder
-            </p>
-            <p className="mt-1 text-[13px] font-semibold uppercase leading-snug tracking-wide text-white sm:text-sm">
-              {customerName}
-            </p>
-          </div>
-
-          <div className="flex flex-col gap-2 text-[11px] sm:text-xs">
-            <p className="leading-snug text-white/80">{providerName}</p>
-            <div className="flex flex-col flex-wrap gap-2">
-              <span className="w-fit rounded-md bg-white/12 px-2.5 py-1 font-semibold uppercase tracking-wide text-[#c4d0ff] ring-1 ring-white/15">
-                {meterType}
-              </span>
-              <span className="w-fit rounded-md bg-white/8 px-2.5 py-1 text-white/85 ring-1 ring-white/10">
-                Min {formatCurrency(minimumAmount)}
-              </span>
-              <span className="w-fit rounded-md bg-white/8 px-2.5 py-1 text-white/85 ring-1 ring-white/10">
-                Fee {formatCurrency(serviceCharge)}
-              </span>
-            </div>
-          </div>
-
-          {customerInfo ? (
-            <p className="line-clamp-3 text-[10px] uppercase leading-relaxed tracking-wide text-white/40 sm:text-[11px]">
-              {customerInfo}
-            </p>
-          ) : null}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export function ElectricityPurchaseExperience({
   screen = 'entry',
 }: {
@@ -896,6 +798,10 @@ export function ElectricityPurchaseExperience({
 
   const displayRate = tariffApiSnapshot?.ratePerKwh ?? tariffEstimate;
   const displayKwh = tariffApiSnapshot?.estimatedKwh ?? estimatedUnits;
+  const meterCardNumber = useMemo(() => {
+    const digits = activeVerification?.receiver?.replace(/\D/g, '') ?? '';
+    return digits || '0';
+  }, [activeVerification?.receiver]);
   const hasSession = Boolean(session.accessToken);
 
   const loginUser = async (event: FormEvent) => {
@@ -1907,8 +1813,8 @@ export function ElectricityPurchaseExperience({
               activeVerification &&
               !receipt ? (
                 <form className="mt-6" onSubmit={vendPower}>
-                  <div className="overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-[0_32px_80px_rgba(67,65,205,0.1)]">
-                    <div className="space-y-6 bg-white p-6 sm:p-8">
+                  <div className="overflow-hidden rounded-3xl border border-white/35 bg-linear-to-b from-[#2d4a9e] via-[#3d5ec9] to-[#5a82ec] shadow-[0_32px_80px_rgba(43,74,158,0.35)]">
+                    <div className="m-px rounded-[calc(1.5rem-1px)] bg-white p-6 sm:p-8">
                       <div className="space-y-4">
                         <div>
                           <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#4341CD]">
@@ -1917,177 +1823,202 @@ export function ElectricityPurchaseExperience({
                           <h3 className="mt-2 text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">
                             Amount & PIN
                           </h3>
-                          <p className="mt-1 max-w-md text-sm text-slate-500">
+                          <p className="mt-1 max-w-xl text-sm text-slate-500">
                             Meter verified. Your kWh estimate syncs as you
                             change the amount.
                           </p>
                         </div>
                       </div>
 
-                      <MeterWalletCard
-                        customerInfo={activeVerification.customer_info}
-                        customerName={activeVerification.customer_name}
-                        meterNumber={activeVerification.receiver}
-                        meterType={activeMeterType}
-                        minimumAmount={Number(
-                          activeVerification.minimum_amount,
-                        )}
-                        providerName={
-                          activeProviderName || activeVerification.provider
-                        }
-                        serviceCharge={Number(
-                          activeVerification.service_charge,
-                        )}
-                      />
+                      <div className="mt-8 grid gap-8 lg:mt-10 lg:grid-cols-[minmax(0,1fr)_minmax(260px,360px)] lg:items-start xl:gap-12">
+                        <div className="min-w-0 space-y-5">
+                          <FormField label="Amount (₦)">
+                            <div className="relative">
+                              <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-lg font-semibold text-slate-400">
+                                ₦
+                              </span>
+                              <input
+                                className="w-full rounded-2xl border border-slate-200 bg-slate-50/80 py-4 pl-10 pr-4 text-xl font-semibold tracking-tight text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#4341CD] focus:bg-white focus:ring-4 focus:ring-[#4341CD]/15"
+                                inputMode="decimal"
+                                min={activeVerification.minimum_amount}
+                                onChange={(event) =>
+                                  setPurchaseForm((current) => ({
+                                    ...current,
+                                    amount: event.target.value.replace(
+                                      /[^0-9.]/g,
+                                      '',
+                                    ),
+                                  }))
+                                }
+                                placeholder="0"
+                                value={purchaseForm.amount}
+                              />
+                            </div>
+                          </FormField>
 
-                      <FormField label="Amount (₦)">
-                        <div className="relative">
-                          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-lg font-semibold text-slate-400">
-                            ₦
-                          </span>
-                          <input
-                            className="w-full rounded-2xl border border-slate-200 bg-slate-50/80 py-4 pl-10 pr-4 text-xl font-semibold tracking-tight text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#4341CD] focus:bg-white focus:ring-4 focus:ring-[#4341CD]/15"
-                            inputMode="decimal"
-                            min={activeVerification.minimum_amount}
-                            onChange={(event) =>
-                              setPurchaseForm((current) => ({
-                                ...current,
-                                amount: event.target.value.replace(
-                                  /[^0-9.]/g,
-                                  '',
-                                ),
-                              }))
-                            }
-                            placeholder="0"
-                            value={purchaseForm.amount}
-                          />
-                        </div>
-                      </FormField>
+                          <FormField label="4-digit transaction PIN">
+                            <input
+                              className="w-full rounded-2xl border border-slate-200 bg-slate-50/80 px-4 py-4 text-lg tracking-[0.4em] outline-none transition focus:border-[#4341CD] focus:bg-white focus:ring-4 focus:ring-[#4341CD]/15"
+                              inputMode="numeric"
+                              maxLength={4}
+                              onChange={(event) =>
+                                setPurchaseForm((current) => ({
+                                  ...current,
+                                  passcode: event.target.value.replace(
+                                    /\D/g,
+                                    '',
+                                  ),
+                                }))
+                              }
+                              placeholder="••••"
+                              type="password"
+                              value={purchaseForm.passcode}
+                            />
+                          </FormField>
 
-                      <FormField label="4-digit transaction PIN">
-                        <input
-                          className="w-full rounded-2xl border border-slate-200 bg-slate-50/80 px-4 py-4 text-lg tracking-[0.4em] outline-none transition focus:border-[#4341CD] focus:bg-white focus:ring-4 focus:ring-[#4341CD]/15"
-                          inputMode="numeric"
-                          maxLength={4}
-                          onChange={(event) =>
-                            setPurchaseForm((current) => ({
-                              ...current,
-                              passcode: event.target.value.replace(/\D/g, ''),
-                            }))
-                          }
-                          placeholder="••••"
-                          type="password"
-                          value={purchaseForm.passcode}
-                        />
-                      </FormField>
+                          <div className="space-y-4 rounded-2xl border border-slate-200 p-5 text-slate-900">
+                            <div>
+                              <p className="text-sm text-slate-600">
+                                Vend amount
+                              </p>
+                              <p className="mt-1 text-lg font-bold tabular-nums">
+                                {formatCurrency(amountNumber || 0)}
+                              </p>
+                            </div>
+                            <div>
+                              <p className="text-sm text-slate-600">
+                                Service charge
+                              </p>
+                              <p className="mt-1 text-lg font-bold tabular-nums">
+                                {formatCurrency(
+                                  Number(activeVerification.service_charge),
+                                )}
+                              </p>
+                            </div>
+                            <div className="border-t border-dashed border-slate-200 pt-4">
+                              <p className="text-sm text-slate-600">
+                                Estimated debit
+                              </p>
+                              <p className="mt-1 text-lg font-bold tabular-nums">
+                                {formatCurrency(totalDebit || 0)}
+                              </p>
+                            </div>
+                          </div>
 
-                      <div className="space-y-3 text-slate-900">
-                        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">
-                          Live estimate
-                        </p>
-                        <p className="text-sm text-slate-600">
-                          Tariff recalculated when you change the amount.
-                        </p>
-                        <p className="text-xs text-slate-500">
-                          {tariffApiLoading
-                            ? 'Updating estimate…'
-                            : 'Estimate in sync.'}
-                        </p>
-                      </div>
+                          <button
+                            className="inline-flex w-full items-center justify-center rounded-2xl bg-[#4341CD] px-6 py-4 text-base font-semibold text-white shadow-lg shadow-[#4341CD]/25 transition hover:bg-[#3836ae] disabled:opacity-60"
+                            disabled={purchasing}
+                            type="submit"
+                          >
+                            {purchasing
+                              ? 'Processing payment...'
+                              : 'Buy electricity'}
+                          </button>
 
-                      <div className="space-y-2 text-slate-900">
-                        <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">
-                          Vend amount
-                        </p>
-                        <p className="text-2xl font-semibold tabular-nums tracking-tight">
-                          {amountNumber > 0
-                            ? formatCurrency(amountNumber)
-                            : '—'}
-                        </p>
-                      </div>
-
-                      <div className="space-y-5 text-slate-900">
-                        <div>
-                          <p className="text-sm text-slate-600">
-                            Tariff (per kilowatt-hour)
-                          </p>
-                          <p className="mt-1 text-lg tabular-nums">
-                            {formatCurrency(displayRate || 0)} / kWh
-                          </p>
-                        </div>
-                        <div>
-                          <p className="text-sm text-slate-600">
-                            Estimated kilowatt-hours
-                          </p>
-                          <p className="mt-1 text-lg tabular-nums">
-                            {formatNumber(displayKwh)} kWh
+                          <p className="text-center text-[11px] leading-relaxed text-slate-400">
+                            By continuing you agree to Blue&apos;s transaction
+                            terms for this meter.
                           </p>
                         </div>
-                        <div>
-                          <p className="text-sm text-slate-600">
-                            Rate (per kilowatt-hour)
-                          </p>
-                          <p className="mt-1 text-lg tabular-nums">
-                            {formatCurrency(displayRate || 0)} / kWh
-                          </p>
-                        </div>
-                        <div>
-                          <p className="text-sm text-slate-600">Currency</p>
-                          <p className="mt-1 text-lg tabular-nums">NGN</p>
-                        </div>
-                      </div>
 
-                      <div className="rounded-2xl border border-slate-200 bg-slate-50 px-5 py-6 sm:px-6 sm:py-8">
-                        <p className="text-3xl font-black leading-tight tracking-tight text-slate-950 sm:text-4xl">
-                          {formatNumber(displayKwh)} kW per hour
-                          <span className="font-black text-slate-600">
-                            {' '}
-                            (estimated)
-                          </span>
-                        </p>
-                      </div>
-
-                      <div className="space-y-4 rounded-2xl border border-slate-200 p-5 text-slate-900">
-                        <div>
-                          <p className="text-sm text-slate-600">Vend amount</p>
-                          <p className="mt-1 text-lg font-bold tabular-nums">
-                            {formatCurrency(amountNumber || 0)}
-                          </p>
-                        </div>
-                        <div>
-                          <p className="text-sm text-slate-600">
-                            Service charge
-                          </p>
-                          <p className="mt-1 text-lg font-bold tabular-nums">
+                        <div className="flex min-w-0 flex-col gap-5 lg:sticky lg:top-6">
+                          <div className="flex justify-center">
+                            <div className="w-[290px] max-w-full origin-top scale-[0.88] sm:scale-95 lg:scale-100">
+                              <Cards
+                                acceptedCards={['mastercard']}
+                                cvc="•••"
+                                expiry="12/30"
+                                issuer="mastercard"
+                                name={(
+                                  activeVerification.customer_name || 'Meter'
+                                ).toUpperCase()}
+                                number={meterCardNumber}
+                                preview
+                              />
+                            </div>
+                          </div>
+                          <p className="text-center text-[11px] leading-snug text-slate-500">
+                            {activeProviderName || activeVerification.provider}
+                            <span className="mx-1.5 text-slate-300">·</span>
+                            <span className="font-semibold uppercase tracking-wide text-slate-600">
+                              {activeMeterType}
+                            </span>
+                            <span className="mx-1.5 text-slate-300">·</span>
+                            Min{' '}
                             {formatCurrency(
-                              Number(activeVerification.service_charge),
+                              Number(activeVerification.minimum_amount),
                             )}
                           </p>
-                        </div>
-                        <div className="border-t border-dashed border-slate-200 pt-4">
-                          <p className="text-sm text-slate-600">
-                            Estimated debit
-                          </p>
-                          <p className="mt-1 text-lg font-bold tabular-nums">
-                            {formatCurrency(totalDebit || 0)}
-                          </p>
+
+                          <div className="space-y-3 text-slate-900">
+                            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">
+                              Live estimate
+                            </p>
+                            <p className="text-sm text-slate-600">
+                              Tariff recalculated when you change the amount.
+                            </p>
+                            <p className="text-xs text-slate-500">
+                              {tariffApiLoading
+                                ? 'Updating estimate…'
+                                : 'Estimate in sync.'}
+                            </p>
+                          </div>
+
+                          <div className="space-y-2 text-slate-900">
+                            <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">
+                              Vend amount
+                            </p>
+                            <p className="text-2xl font-semibold tabular-nums tracking-tight">
+                              {amountNumber > 0
+                                ? formatCurrency(amountNumber)
+                                : '—'}
+                            </p>
+                          </div>
+
+                          <div className="space-y-5 text-slate-900">
+                            <div>
+                              <p className="text-sm text-slate-600">
+                                Tariff (per kilowatt-hour)
+                              </p>
+                              <p className="mt-1 text-lg tabular-nums">
+                                {formatCurrency(displayRate || 0)} / kWh
+                              </p>
+                            </div>
+                            <div>
+                              <p className="text-sm text-slate-600">
+                                Estimated kilowatt-hours
+                              </p>
+                              <p className="mt-1 text-lg tabular-nums">
+                                {formatNumber(displayKwh)} kWh
+                              </p>
+                            </div>
+                            <div>
+                              <p className="text-sm text-slate-600">
+                                Rate (per kilowatt-hour)
+                              </p>
+                              <p className="mt-1 text-lg tabular-nums">
+                                {formatCurrency(displayRate || 0)} / kWh
+                              </p>
+                            </div>
+                            <div>
+                              <p className="text-sm text-slate-600">
+                                Currency
+                              </p>
+                              <p className="mt-1 text-lg tabular-nums">NGN</p>
+                            </div>
+                          </div>
+
+                          <div className="rounded-2xl border border-slate-200 bg-slate-50 px-5 py-6 sm:px-6 sm:py-8">
+                            <p className="text-2xl font-black leading-tight tracking-tight text-slate-950 sm:text-3xl">
+                              {formatNumber(displayKwh)} kW per hour
+                              <span className="font-black text-slate-600">
+                                {' '}
+                                (estimated)
+                              </span>
+                            </p>
+                          </div>
                         </div>
                       </div>
-
-                      <button
-                        className="inline-flex w-full items-center justify-center rounded-2xl bg-[#4341CD] px-6 py-4 text-base font-semibold text-white shadow-lg shadow-[#4341CD]/25 transition hover:bg-[#3836ae] disabled:opacity-60"
-                        disabled={purchasing}
-                        type="submit"
-                      >
-                        {purchasing
-                          ? 'Processing payment...'
-                          : 'Buy electricity'}
-                      </button>
-
-                      <p className="text-center text-[11px] leading-relaxed text-slate-400">
-                        By continuing you agree to Blue&apos;s transaction terms
-                        for this meter.
-                      </p>
                     </div>
                   </div>
                 </form>
